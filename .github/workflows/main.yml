@@ -1,312 +1,48 @@
-name: 4BGrup ISG Online APK Derleyici
+name: 4BGrup ISG Online APK
 
 on:
-  push:
-    branches: [ "main", "master" ]
-  workflow_dispatch:
-
-env:
-  ONLINE_APP_URL: "https://chipper-sprite-290a69.netlify.app"
+push:
+branches: ["main", "master"]
+workflow_dispatch:
 
 jobs:
-  build-android-apk:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Depo Dosyalarini Al
-        uses: actions/checkout@v4
+apk:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/setup-java@v4
+with:
+distribution: temurin
+java-version: "17"
 
-      - name: Java JDK 17 Kur
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+  - uses: android-actions/setup-android@v3
 
-      - name: Gradle 8.5 Kur
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.5'
+  - uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: "8.5"
 
-      - name: Android SDK Kontrol ve Temiz Proje Olustur
-        run: |
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDKM=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
-          if [ ! -d "$ANDROID_HOME/platforms/android-34" ] && [ -n "$SDKM" ]; then
-            yes | "$SDKM" --licenses > /dev/null || true
-            "$SDKM" "platforms;android-34" "build-tools;34.0.0"
-          fi
+  - name: Olustur ve APK Derle
+    run: |
+      python3 -c '
+      import os, pathlib
+      url = "https://chipper-sprite-290a69.netlify.app"
+      b = pathlib.Path("_b")
+      (b/"app/src/main/java/com/dortbgrup/isgsaha").mkdir(parents=True, exist_ok=True)
+      (b/"app/src/main/res/drawable").mkdir(parents=True, exist_ok=True)
+      (b/"app/src/main/res/values").mkdir(parents=True, exist_ok=True)
+      (b/"settings.gradle").write_text("pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}\ndependencyResolutionManagement{repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS);repositories{google();mavenCentral()}}\nrootProject.name=\"ISG\"\ninclude \":app\"\n")
+      (b/"build.gradle").write_text("plugins{id \"com.android.application\" version \"8.2.2\" apply false}\n")
+      (b/"gradle.properties").write_text("org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n")
+      (b/"app/build.gradle").write_text("plugins{id \"com.android.application\"}\nandroid{namespace \"com.dortbgrup.isgsaha\";compileSdk 34;defaultConfig{applicationId \"com.dortbgrup.isgsaha\";minSdk 24;targetSdk 34;versionCode 1;versionName \"1.0\"};compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}\ndependencies{implementation \"androidx.appcompat:appcompat:1.6.1\"}\n")
+      (b/"app/src/main/res/values/strings.xml").write_text("<resources><string name=\"app_name\">4BGrup ISG</string></resources>\n")
+      (b/"app/src/main/res/drawable/ic_launcher.xml").write_text("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"108dp\" android:height=\"108dp\" android:viewportWidth=\"108\" android:viewportHeight=\"108\"><path android:fillColor=\"#662483\" android:pathData=\"M0,0h108v108h-108z\"/><path android:fillColor=\"#8CC63F\" android:pathData=\"M22,34h64v10h-64z\"/><path android:fillColor=\"#EC008C\" android:pathData=\"M22,50h64v10h-64z\"/><path android:fillColor=\"#00AEEF\" android:pathData=\"M22,66h64v10h-64z\"/></vector>\n")
+      (b/"app/src/main/AndroidManifest.xml").write_text("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.CAMERA\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><application android:icon=\"@drawable/ic_launcher\" android:label=\"@string/app_name\" android:theme=\"@style/Theme.AppCompat.Light.NoActionBar\"><activity android:name=\".MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize|keyboardHidden\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>\n")
+      (b/"app/src/main/java/com/dortbgrup/isgsaha/MainActivity.java").write_text("package com.dortbgrup.isgsaha;import android.os.Bundle;import android.webkit.*;import androidx.appcompat.app.AppCompatActivity;public class MainActivity extends AppCompatActivity{WebView w;@Override protected void onCreate(Bundle s){super.onCreate(s);w=new WebView(this);setContentView(w);WebSettings g=w.getSettings();g.setJavaScriptEnabled(true);g.setDomStorageEnabled(true);g.setCacheMode(WebSettings.LOAD_NO_CACHE);w.setWebViewClient(new WebViewClient());w.setWebChromeClient(new WebChromeClient(){@Override public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}});w.loadUrl(\""+url+"\");}@Override public void onBackPressed(){if(w!=null&&w.canGoBack())w.goBack();else super.onBackPressed();}}\n")
+      '
+      cd _b
+      gradle assembleDebug --no-daemon
+      cp app/build/outputs/apk/debug/app-debug.apk ../4BGrup-ISG-Saha-Online.apk
 
-          cat << 'EOF' > make_apk_project.py
-          import os, shutil, textwrap
-
-          online_url = os.environ.get("ONLINE_APP_URL", "https://chipper-sprite-290a69.netlify.app").strip()
-          sdk_dir = os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk").replace("\\", "/")
-          base = "_apk_build"
-          if os.path.exists(base):
-              shutil.rmtree(base)
-
-          os.makedirs(f"{base}/app/src/main/java/com/dortbgrup/isgsaha", exist_ok=True)
-          os.makedirs(f"{base}/app/src/main/res/drawable", exist_ok=True)
-          os.makedirs(f"{base}/app/src/main/res/values", exist_ok=True)
-
-          def w(path, text):
-              with open(f"{base}/{path}", "w", encoding="utf-8") as f:
-                  f.write(textwrap.dedent(text).strip() + "\n")
-
-          w("local.properties", f"sdk.dir={sdk_dir}")
-
-          w("settings.gradle", """
-          pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories { google(); mavenCentral() }
-          }
-          rootProject.name = "DortBGrupISG"
-          include ':app'
-          """)
-
-          w("build.gradle", """
-          plugins {
-              id 'com.android.application' version '8.2.2' apply false
-          }
-          """)
-
-          w("gradle.properties", """
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          android.nonTransitiveRClass=true
-          """)
-
-          w("app/build.gradle", """
-          plugins { id 'com.android.application' }
-
-          android {
-              namespace 'com.dortbgrup.isgsaha'
-              compileSdk 34
-              defaultConfig {
-                  applicationId "com.dortbgrup.isgsaha"
-                  minSdk 24
-                  targetSdk 34
-                  versionCode 6
-                  versionName "6.0-online"
-              }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-          }
-
-          dependencies {
-              implementation 'androidx.core:core:1.12.0'
-              implementation 'androidx.appcompat:appcompat:1.6.1'
-              implementation 'androidx.webkit:webkit:1.10.0'
-          }
-          """)
-
-          w("app/src/main/res/values/strings.xml", """
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string name="app_name">4BGrup ISG Saha</string>
-          </resources>
-          """)
-
-          w("app/src/main/res/drawable/ic_launcher.xml", """
-          <?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="108"
-              android:viewportHeight="108">
-              <path android:fillColor="#0F2942" android:pathData="M0,0h108v108h-108z" />
-              <path android:fillColor="#8CC63F" android:pathData="M24,30 C42,20 66,20 84,30 L80,38 C64,30 44,30 28,38 Z" />
-              <path android:fillColor="#662483" android:pathData="M18,45 C40,35 68,35 90,45 L86,54 C66,45 42,45 22,54 Z" />
-              <path android:fillColor="#EC008C" android:pathData="M18,61 C40,51 68,51 90,61 L86,70 C66,61 42,61 22,70 Z" />
-              <path android:fillColor="#00AEEF" android:pathData="M24,77 C42,68 66,68 84,77 L78,85 C62,78 46,78 30,85 Z" />
-          </vector>
-          """)
-
-          w("app/src/main/AndroidManifest.xml", """
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="android.permission.CAMERA" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-
-              <uses-feature android:name="android.hardware.camera" android:required="false" />
-              <uses-feature android:name="android.hardware.microphone" android:required="false" />
-
-              <application
-                  android:allowBackup="false"
-                  android:icon="@drawable/ic_launcher"
-                  android:roundIcon="@drawable/ic_launcher"
-                  android:label="@string/app_name"
-                  android:supportsRtl="true"
-                  android:usesCleartextTraffic="false"
-                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          """)
-
-          java_src = """
-          package com.dortbgrup.isgsaha;
-
-          import android.Manifest;
-          import android.app.Activity;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.pm.PackageManager;
-          import android.net.ConnectivityManager;
-          import android.net.NetworkCapabilities;
-          import android.net.Uri;
-          import android.os.Bundle;
-          import android.webkit.DownloadListener;
-          import android.webkit.PermissionRequest;
-          import android.webkit.ValueCallback;
-          import android.webkit.WebChromeClient;
-          import android.webkit.WebResourceRequest;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-          import androidx.appcompat.app.AppCompatActivity;
-          import androidx.core.app.ActivityCompat;
-          import androidx.core.content.ContextCompat;
-
-          public class MainActivity extends AppCompatActivity {
-              private static final String ONLINE_URL = "__URL__";
-              private static final int FILE_REQ = 1001;
-              private WebView webView;
-              private ValueCallback<Uri[]> fileCallback;
-
-              private boolean isOnline() {
-                  ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-                  if (cm == null || cm.getActiveNetwork() == null) return false;
-                  NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
-                  return c != null && (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                          || c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
-                          || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
-              }
-
-              private void loadApp() {
-                  if (isOnline()) {
-                      webView.loadUrl(ONLINE_URL);
-                  } else {
-                      String html = "<html><body style='font-family:sans-serif;background:#0f2942;color:#fff;text-align:center;padding:40px'>"
-                              + "<h2>Internet Baglantisi Gerekli</h2><p>4BGrup ISG yalnizca ONLINE calisir.</p>"
-                              + "<button onclick='location.reload()' style='padding:12px 24px;background:#ec008c;color:#fff;border:none;border-radius:8px'>Tekrar Dene</button></body></html>";
-                      webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
-                  }
-              }
-
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  webView = new WebView(this);
-                  setContentView(webView);
-
-                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 101);
-                  }
-
-                  WebSettings s = webView.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-                  s.setAllowFileAccess(true);
-
-                  webView.setDownloadListener(new DownloadListener() {
-                      @Override
-                      public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
-                          if (url.startsWith("http")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                      }
-                  });
-
-                  webView.setWebViewClient(new WebViewClient() {
-                      @Override
-                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                          String u = r.getUrl().toString();
-                          if (u.startsWith("https://wa.me") || u.startsWith("whatsapp:") || u.startsWith("mailto:") || u.startsWith("tel:") || u.contains("drive.google.com")) {
-                              startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
-                              return true;
-                          }
-                          if (!isOnline()) { loadApp(); return true; }
-                          return false;
-                      }
-                  });
-
-                  webView.setWebChromeClient(new WebChromeClient() {
-                      @Override
-                      public void onPermissionRequest(final PermissionRequest req) {
-                          req.grant(req.getResources());
-                      }
-
-                      @Override
-                      public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                          if (fileCallback != null) fileCallback.onReceiveValue(null);
-                          fileCallback = cb;
-                          Intent i = p.createIntent();
-                          i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                          startActivityForResult(i, FILE_REQ);
-                          return true;
-                      }
-                  });
-
-                  loadApp();
-              }
-
-              @Override
-              protected void onActivityResult(int req, int res, Intent d) {
-                  super.onActivityResult(req, res, d);
-                  if (req == FILE_REQ && fileCallback != null) {
-                      Uri[] out = null;
-                      if (res == Activity.RESULT_OK && d != null) {
-                          if (d.getClipData() != null) {
-                              int n = d.getClipData().getItemCount();
-                              out = new Uri[n];
-                              for (int i = 0; i < n; i++) out[i] = d.getClipData().getItemAt(i).getUri();
-                          } else if (d.getData() != null) {
-                              out = new Uri[]{d.getData()};
-                          }
-                      }
-                      fileCallback.onReceiveValue(out);
-                      fileCallback = null;
-                  }
-              }
-
-              @Override
-              public void onBackPressed() {
-                  if (webView != null && webView.canGoBack()) webView.goBack();
-                  else super.onBackPressed();
-              }
-          }
-          """.replace("__URL__", online_url)
-
-          w("app/src/main/java/com/dortbgrup/isgsaha/MainActivity.java", java_src)
-          EOF
-
-          python3 make_apk_project.py
-
-      - name: Gradle ile APK Derle ve Dogrula
-        run: |
-          cd _apk_build
-          gradle assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../4BGrup-ISG-Saha-Online.apk
-          ls -lh ../4BGrup-ISG-Saha-Online.apk
-
-      - name: Hazir APK Dosyasini Indirmeye Sun
-        uses: actions/upload-artifact@v4
-        with:
-          name: 4BGrup-ISG-Saha-Online-APK
-          path: 4BGrup-ISG-Saha-Online.apk
+  - uses: actions/upload-artifact@v4
+    with:
+      name: 4BGrup-ISG-Saha-Online-APK
+      path: 4BGrup-ISG-Saha-Online.apk
