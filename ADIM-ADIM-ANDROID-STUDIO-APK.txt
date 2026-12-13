@@ -1,0 +1,27 @@
+4BGRUP İŞ SAĞLIĞI VE GÜVENLİĞİ - TAM ANDROID APK PROJE DOSYALARI
+====================================================================
+Paket Adı (Application ID): com.dortbgrup.isgsaha
+Canlı Uygulama Sunucu Adresi: https://radiant-belekoy-67beb1.netlify.app
+Veritabanı & Rapor Arşivi: Google Drive Bulut Sunucusu (4BGrup_ISG_Saha_Sunucu)
+Çalışma Modu: Yalnızca ONLINE (Çevrimiçi) + Şifreli Kurumsal Oturum
+
+PAKET İÇİNDEKİ APK DOSYALARI:
+- settings.gradle, build.gradle, gradle.properties, gradle/wrapper/gradle-wrapper.properties
+- app/build.gradle, app/proguard-rules.pro
+- app/src/main/AndroidManifest.xml (Kamera, Mikrofon, Galeri, İnternet izinli)
+- app/src/main/java/com/dortbgrup/isgsaha/MainActivity.java
+- app/src/main/res/drawable/ic_launcher.png (192x192 4BGrup İkonu)
+- app/src/main/res/drawable-xxxhdpi/ic_launcher.png (512x512 4BGrup İkonu)
+- app/src/main/res/values/strings.xml & res/xml/network_security_config.xml
+- .github/workflows/build-apk.yml (Android Studio kurmadan GitHub'da otomatik .apk üretir)
+- 4BGrup_Drive_Sunucu.gs (Google Drive sunucu betiği)
+
+YÖNTEM A — ANDROID STUDIO İLE .APK ALMA (3 TIKLAMA):
+1) Bu ZIP dosyasını masaüstünde bir klasöre çıkarın.
+2) Android Studio'yu açın -> "Open" diyerek çıkardığınız klasörü seçin.
+3) Üst menüden "Build -> Build Bundle(s) / APK(s) -> Build APK(s)" tıklayın.
+   Kurulabilir .APK dosyanız: app/build/outputs/apk/debug/app-debug.apk
+
+YÖNTEM B — BİLGİSAYARA HİÇBİR PROGRAM KURMADAN (GITHUB BULUT İLE .APK):
+1) github.com üzerinde ücretsiz yeni bir depo (Repository) açıp çıkardığınız dosyaları yükleyin.
+2) "Actions" sekmesine tıklayın; 2 dakika içinde "4BGrup-ISG-Saha-Online-APK" hazır .apk olarak iner!
