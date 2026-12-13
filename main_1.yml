@@ -1,0 +1,52 @@
+name: 4BGrup ISG Direkt APK
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: APK Olustur
+        run: |
+          curl -sSL https://services.gradle.org/distributions/gradle-8.5-bin.zip -o g.zip
+          unzip -q g.zip
+          python3 -c '
+          import base64, pathlib
+          b = pathlib.Path("_apk")
+          (b/"app/src/main/java/com/dortbgrup/isgsaha").mkdir(parents=True, exist_ok=True)
+          (b/"app/src/main/res/drawable").mkdir(parents=True, exist_ok=True)
+          (b/"app/src/main/res/values").mkdir(parents=True, exist_ok=True)
+          (b/"settings.gradle").write_text("pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}\ndependencyResolutionManagement{repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS);repositories{google();mavenCentral()}}\nrootProject.name=\"ISG\"\ninclude \":app\"\n")
+          (b/"build.gradle").write_text("plugins{id \"com.android.application\" version \"8.2.2\" apply false}\n")
+          (b/"gradle.properties").write_text("org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\n")
+          (b/"app/build.gradle").write_text("plugins{id \"com.android.application\"}\nandroid{namespace \"com.dortbgrup.isgsaha\";compileSdk 34;defaultConfig{applicationId \"com.dortbgrup.isgsaha\";minSdk 24;targetSdk 34;versionCode 6;versionName \"6.0\"};compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}\ndependencies{}\n")
+          (b/"app/src/main/res/values/strings.xml").write_text("<resources><string name=\"app_name\">4BGrup ISG</string></resources>\n")
+          (b/"app/src/main/res/drawable/ic_launcher.xml").write_text("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"108dp\" android:height=\"108dp\" android:viewportWidth=\"108\" android:viewportHeight=\"108\"><path android:fillColor=\"#662483\" android:pathData=\"M0,0h108v108h-108z\"/><path android:fillColor=\"#8CC63F\" android:pathData=\"M20,30h68v10h-68z\"/><path android:fillColor=\"#EC008C\" android:pathData=\"M20,49h68v10h-68z\"/><path android:fillColor=\"#00AEEF\" android:pathData=\"M20,68h68v10h-68z\"/></vector>\n")
+          (b/"app/src/main/AndroidManifest.xml").write_text("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/><uses-permission android:name=\"android.permission.CAMERA\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><application android:icon=\"@drawable/ic_launcher\" android:label=\"@string/app_name\" android:theme=\"@android:style/Theme.Material.Light.NoActionBar\"><activity android:name=\".MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize|keyboardHidden\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>\n")
+          (b/"app/src/main/java/com/dortbgrup/isgsaha/MainActivity.java").write_bytes(base64.b64decode("cGFja2FnZSBjb20uZG9ydGJncnVwLmlzZ3NhaGE7CmltcG9ydCBhbmRyb2lkLk1hbmlmZXN0OwppbXBvcnQgYW5kcm9pZC5hcHAuQWN0aXZpdHk7CmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuQ29udGV4dDsKaW1wb3J0IGFuZHJvaWQuY29udGVudC5JbnRlbnQ7CmltcG9ydCBhbmRyb2lkLmNvbnRlbnQucG0uUGFja2FnZU1hbmFnZXI7CmltcG9ydCBhbmRyb2lkLm5ldC5Db25uZWN0aXZpdHlNYW5hZ2VyOwppbXBvcnQgYW5kcm9pZC5uZXQuTmV0d29ya0NhcGFiaWxpdGllczsKaW1wb3J0IGFuZHJvaWQubmV0LlVyaTsKaW1wb3J0IGFuZHJvaWQub3MuQnVuZGxlOwppbXBvcnQgYW5kcm9pZC53ZWJraXQuRG93bmxvYWRMaXN0ZW5lcjsKaW1wb3J0IGFuZHJvaWQud2Via2l0LlBlcm1pc3Npb25SZXF1ZXN0OwppbXBvcnQgYW5kcm9pZC53ZWJraXQuVmFsdWVDYWxsYmFjazsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYkNocm9tZUNsaWVudDsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlJlc291cmNlUmVxdWVzdDsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlNldHRpbmdzOwppbXBvcnQgYW5kcm9pZC53ZWJraXQuV2ViVmlldzsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXdDbGllbnQ7CnB1YmxpYyBjbGFzcyBNYWluQWN0aXZpdHkgZXh0ZW5kcyBBY3Rpdml0eSB7CiAgICBwcml2YXRlIHN0YXRpYyBmaW5hbCBTdHJpbmcgVVJMID0gImh0dHBzOi8vY2hpcHBlci1zcHJpdGUtMjkwYTY5Lm5ldGxpZnkuYXBwIjsKICAgIHByaXZhdGUgV2ViVmlldyB3OwogICAgcHJpdmF0ZSBWYWx1ZUNhbGxiYWNrPFVyaVtdPiBjYjsKICAgIHByaXZhdGUgYm9vbGVhbiBvbmxpbmUoKSB7CiAgICAgICAgQ29ubmVjdGl2aXR5TWFuYWdlciBjbSA9IChDb25uZWN0aXZpdHlNYW5hZ2VyKSBnZXRTeXN0ZW1TZXJ2aWNlKENvbnRleHQuQ09OTkVDVElWSVRZX1NFUlZJQ0UpOwogICAgICAgIGlmIChjbSA9PSBudWxsIHx8IGNtLmdldEFjdGl2ZU5ldHdvcmsoKSA9PSBudWxsKSByZXR1cm4gZmFsc2U7CiAgICAgICAgTmV0d29ya0NhcGFiaWxpdGllcyBjID0gY20uZ2V0TmV0d29ya0NhcGFiaWxpdGllcyhjbS5nZXRBY3RpdmVOZXR3b3JrKCkpOwogICAgICAgIHJldHVybiBjICE9IG51bGwgJiYgKGMuaGFzVHJhbnNwb3J0KE5ldHdvcmtDYXBhYmlsaXRpZXMuVFJBTlNQT1JUX1dJRkkpIHx8IGMuaGFzVHJhbnNwb3J0KE5ldHdvcmtDYXBhYmlsaXRpZXMuVFJBTlNQT1JUX0NFTExVTEFSKSB8fCBjLmhhc1RyYW5zcG9ydChOZXR3b3JrQ2FwYWJpbGl0aWVzLlRSQU5TUE9SVF9FVEhFUk5FVCkpOwogICAgfQogICAgcHJpdmF0ZSB2b2lkIGxvYWRBcHAoKSB7CiAgICAgICAgaWYgKG9ubGluZSgpKSB7IHcubG9hZFVybChVUkwpOyB9CiAgICAgICAgZWxzZSB7IHcubG9hZERhdGFXaXRoQmFzZVVSTChudWxsLCAiPGh0bWw+PGJvZHkgc3R5bGU9J2JhY2tncm91bmQ6IzBmMjk0Mjtjb2xvcjojZmZmO2ZvbnQtZmFtaWx5OnNhbnMtc2VyaWY7ZGlzcGxheTpmbGV4O2FsaWduLWl0ZW1zOmNlbnRlcjtqdXN0aWZ5LWNvbnRlbnQ6Y2VudGVyO2hlaWdodDoxMDB2aDt0ZXh0LWFsaWduOmNlbnRlcjttYXJnaW46MCc+PGRpdj48aDIgc3R5bGU9J2NvbG9yOiNmYmJmMjQnPkludGVybmV0IEJhZ2xhbnRpc2kgR2VyZWtsaTwvaDI+PHA+NEJHcnVwIElTRyB5YWxuaXpjYSBPTkxJTkUgY2FsaXNpci48L3A+PGJ1dHRvbiBvbmNsaWNrPSdsb2NhdGlvbi5yZWxvYWQoKScgc3R5bGU9J3BhZGRpbmc6MTJweCAyNHB4O2JhY2tncm91bmQ6I2VjMDA4Yztjb2xvcjojZmZmO2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6MTBweDtmb250LXdlaWdodDpib2xkJz5UZWtyYXIgRGVuZTwvYnV0dG9uPjwvZGl2PjwvYm9keT48L2h0bWw+IiwgInRleHQvaHRtbCIsICJVVEYtOCIsIG51bGwpOyB9CiAgICB9CiAgICBAT3ZlcnJpZGUgcHJvdGVjdGVkIHZvaWQgb25DcmVhdGUoQnVuZGxlIHMpIHsKICAgICAgICBzdXBlci5vbkNyZWF0ZShzKTsKICAgICAgICB3ID0gbmV3IFdlYlZpZXcodGhpcyk7CiAgICAgICAgc2V0Q29udGVudFZpZXcodyk7CiAgICAgICAgaWYgKGNoZWNrU2VsZlBlcm1pc3Npb24oTWFuaWZlc3QucGVybWlzc2lvbi5DQU1FUkEpICE9IFBhY2thZ2VNYW5hZ2VyLlBFUk1JU1NJT05fR1JBTlRFRCkgewogICAgICAgICAgICByZXF1ZXN0UGVybWlzc2lvbnMobmV3IFN0cmluZ1tde01hbmlmZXN0LnBlcm1pc3Npb24uQ0FNRVJBLCBNYW5pZmVzdC5wZXJtaXNzaW9uLlJFQ09SRF9BVURJT30sIDEwMSk7CiAgICAgICAgfQogICAgICAgIFdlYlNldHRpbmdzIGcgPSB3LmdldFNldHRpbmdzKCk7CiAgICAgICAgZy5zZXRKYXZhU2NyaXB0RW5hYmxlZCh0cnVlKTsKICAgICAgICBnLnNldERvbVN0b3JhZ2VFbmFibGVkKHRydWUpOwogICAgICAgIGcuc2V0Q2FjaGVNb2RlKFdlYlNldHRpbmdzLkxPQURfTk9fQ0FDSEUpOwogICAgICAgIGcuc2V0QWxsb3dGaWxlQWNjZXNzKHRydWUpOwogICAgICAgIHcuc2V0RG93bmxvYWRMaXN0ZW5lcihuZXcgRG93bmxvYWRMaXN0ZW5lcigpIHsKICAgICAgICAgICAgQE92ZXJyaWRlIHB1YmxpYyB2b2lkIG9uRG93bmxvYWRTdGFydChTdHJpbmcgdSwgU3RyaW5nIGEsIFN0cmluZyBjZCwgU3RyaW5nIG0sIGxvbmcgbCkgewogICAgICAgICAgICAgICAgaWYgKHUuc3RhcnRzV2l0aCgiaHR0cCIpKSBzdGFydEFjdGl2aXR5KG5ldyBJbnRlbnQoSW50ZW50LkFDVElPTl9WSUVXLCBVcmkucGFyc2UodSkpKTsKICAgICAgICAgICAgfQogICAgICAgIH0pOwogICAgICAgIHcuc2V0V2ViVmlld0NsaWVudChuZXcgV2ViVmlld0NsaWVudCgpIHsKICAgICAgICAgICAgQE92ZXJyaWRlIHB1YmxpYyBib29sZWFuIHNob3VsZE92ZXJyaWRlVXJsTG9hZGluZyhXZWJWaWV3IHYsIFdlYlJlc291cmNlUmVxdWVzdCByKSB7CiAgICAgICAgICAgICAgICBTdHJpbmcgdSA9IHIuZ2V0VXJsKCkudG9TdHJpbmcoKTsKICAgICAgICAgICAgICAgIGlmICh1LnN0YXJ0c1dpdGgoImh0dHBzOi8vd2EubWUiKSB8fCB1LnN0YXJ0c1dpdGgoIndoYXRzYXBwOiIpIHx8IHUuc3RhcnRzV2l0aCgibWFpbHRvOiIpIHx8IHUuc3RhcnRzV2l0aCgidGVsOiIpIHx8IHUuY29udGFpbnMoImRyaXZlLmdvb2dsZS5jb20iKSkgewogICAgICAgICAgICAgICAgICAgIHN0YXJ0QWN0aXZpdHkobmV3IEludGVudChJbnRlbnQuQUNUSU9OX1ZJRVcsIFVyaS5wYXJzZSh1KSkpOwogICAgICAgICAgICAgICAgICAgIHJldHVybiB0cnVlOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgaWYgKCFvbmxpbmUoKSkgeyBsb2FkQXBwKCk7IHJldHVybiB0cnVlOyB9CiAgICAgICAgICAgICAgICByZXR1cm4gZmFsc2U7CiAgICAgICAgICAgIH0KICAgICAgICB9KTsKICAgICAgICB3LnNldFdlYkNocm9tZUNsaWVudChuZXcgV2ViQ2hyb21lQ2xpZW50KCkgewogICAgICAgICAgICBAT3ZlcnJpZGUgcHVibGljIHZvaWQgb25QZXJtaXNzaW9uUmVxdWVzdChQZXJtaXNzaW9uUmVxdWVzdCByKSB7IHIuZ3JhbnQoci5nZXRSZXNvdXJjZXMoKSk7IH0KICAgICAgICAgICAgQE92ZXJyaWRlIHB1YmxpYyBib29sZWFuIG9uU2hvd0ZpbGVDaG9vc2VyKFdlYlZpZXcgdiwgVmFsdWVDYWxsYmFjazxVcmlbXT4gZiwgRmlsZUNob29zZXJQYXJhbXMgcCkgewogICAgICAgICAgICAgICAgaWYgKGNiICE9IG51bGwpIGNiLm9uUmVjZWl2ZVZhbHVlKG51bGwpOwogICAgICAgICAgICAgICAgY2IgPSBmOwogICAgICAgICAgICAgICAgSW50ZW50IGkgPSBwLmNyZWF0ZUludGVudCgpOwogICAgICAgICAgICAgICAgaS5wdXRFeHRyYShJbnRlbnQuRVhUUkFfQUxMT1dfTVVMVElQTEUsIHRydWUpOwogICAgICAgICAgICAgICAgc3RhcnRBY3Rpdml0eUZvclJlc3VsdChpLCAxMDAxKTsKICAgICAgICAgICAgICAgIHJldHVybiB0cnVlOwogICAgICAgICAgICB9CiAgICAgICAgfSk7CiAgICAgICAgbG9hZEFwcCgpOwogICAgfQogICAgQE92ZXJyaWRlIHByb3RlY3RlZCB2b2lkIG9uQWN0aXZpdHlSZXN1bHQoaW50IHJlcSwgaW50IHJlcywgSW50ZW50IGQpIHsKICAgICAgICBpZiAocmVxID09IDEwMDEgJiYgY2IgIT0gbnVsbCkgewogICAgICAgICAgICBVcmlbXSBvdXQgPSBudWxsOwogICAgICAgICAgICBpZiAocmVzID09IEFjdGl2aXR5LlJFU1VMVF9PSyAmJiBkICE9IG51bGwpIHsKICAgICAgICAgICAgICAgIGlmIChkLmdldENsaXBEYXRhKCkgIT0gbnVsbCkgewogICAgICAgICAgICAgICAgICAgIGludCBuID0gZC5nZXRDbGlwRGF0YSgpLmdldEl0ZW1Db3VudCgpOwogICAgICAgICAgICAgICAgICAgIG91dCA9IG5ldyBVcmlbbl07CiAgICAgICAgICAgICAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCBuOyBpKyspIG91dFtpXSA9IGQuZ2V0Q2xpcERhdGEoKS5nZXRJdGVtQXQoaSkuZ2V0VXJpKCk7CiAgICAgICAgICAgICAgICB9IGVsc2UgaWYgKGQuZ2V0RGF0YSgpICE9IG51bGwpIHsgb3V0ID0gbmV3IFVyaVtde2QuZ2V0RGF0YSgpfTsgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIGNiLm9uUmVjZWl2ZVZhbHVlKG91dCk7CiAgICAgICAgICAgIGNiID0gbnVsbDsKICAgICAgICB9CiAgICB9CiAgICBAT3ZlcnJpZGUgcHVibGljIHZvaWQgb25CYWNrUHJlc3NlZCgpIHsKICAgICAgICBpZiAodyAhPSBudWxsICYmIHcuY2FuR29CYWNrKCkpIHcuZ29CYWNrKCk7IGVsc2Ugc3VwZXIub25CYWNrUHJlc3NlZCgpOwogICAgfQp9"))
+          '
+          cd _apk
+          ../gradle-8.5/bin/gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../4BGrup-ISG-Saha-Online.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 4BGrup-ISG-Saha-Online-APK
+          path: 4BGrup-ISG-Saha-Online.apk
+
+      - name: Direkt Indirme Linki Yayinla
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v6.0 4BGrup-ISG-Saha-Online.apk --repo "${{ github.repository }}" --title "4BGrup ISG Android APK" --notes "Direkt indirilebilir Android APK" --clobber || true
